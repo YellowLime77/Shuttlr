@@ -1,0 +1,31 @@
+[project]
+name = "shuttlr"
+version = "0.1.0"
+description = "Automated 3D badminton game tracking from two camera angles"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.24",
+    "scipy>=1.10",
+    "opencv-python>=4.8",
+    "av>=11.0",            # PyAV: frame-accurate HEVC decode via ffmpeg
+    "pyyaml>=6.0",
+    "tqdm>=4.65",
+    "matplotlib>=3.7",
+]
+
+# Heavy / stage-4+ deps kept optional so the foundation (stages 0-3) installs fast.
+[project.optional-dependencies]
+ml = [
+    "torch",              # install the CUDA build separately (see README)
+    "torchvision",
+    "ultralytics>=8.2",   # YOLO11-pose
+    "librosa>=0.10",      # audio sync (also usable via ffmpeg-only fallback)
+    "soundfile>=0.12",
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["shuttlr*"]

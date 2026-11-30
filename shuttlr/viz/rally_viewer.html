@@ -1,0 +1,368 @@
+<title>Shuttlr — 3D Rally Viewer</title>
+<style>
+  :root{
+    --bg:#eaf0ec; --panel:#ffffff; --panel2:#eef4f0; --line:#d3ddd6;
+    --ink:#131a16; --muted:#5a6b62;
+    --court:#d3e8dd; --court-edge:#9fc3b3; --court-line:#59806e; --net:#33574a;
+    --accent:#d98a2b; --accent-ink:#5a3a0c;
+    --in:#2e9e5b; --out:#d1533a;
+    --t-serve:#7f8c84; --t-clear:#3f7fc4; --t-drive:#1f9e90; --t-smash:#e05a38;
+    --t-drop:#8b6fe0; --t-lift:#3ca85a; --t-net:#c99a2e;
+    --shadow:rgba(20,40,30,.10);
+    --font:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+    --mono:"Cascadia Code","Cascadia Mono",Consolas,ui-monospace,monospace;
+  }
+  @media (prefers-color-scheme:dark){
+    :root:not([data-theme="light"]){
+      --bg:#0a0d0c; --panel:#111614; --panel2:#151b18; --line:#26302b;
+      --ink:#e9efea; --muted:#8ea099;
+      --court:#153a2c; --court-edge:#245a43; --court-line:#6f9080; --net:#cdd9d2;
+      --accent:#ffce74; --accent-ink:#241a08;
+      --in:#5ac67e; --out:#ef6f4c;
+      --t-serve:#9aa8a0; --t-clear:#63a2da; --t-drive:#39b6a6; --t-smash:#f0714d;
+      --t-drop:#ab8ff2; --t-lift:#68c874; --t-net:#e3c257;
+      --shadow:rgba(0,0,0,.55);
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#0a0d0c; --panel:#111614; --panel2:#151b18; --line:#26302b;
+    --ink:#e9efea; --muted:#8ea099;
+    --court:#153a2c; --court-edge:#245a43; --court-line:#6f9080; --net:#cdd9d2;
+    --accent:#ffce74; --accent-ink:#241a08;
+    --in:#5ac67e; --out:#ef6f4c;
+    --t-serve:#9aa8a0; --t-clear:#63a2da; --t-drive:#39b6a6; --t-smash:#f0714d;
+    --t-drop:#ab8ff2; --t-lift:#68c874; --t-net:#e3c257;
+    --shadow:rgba(0,0,0,.55);
+  }
+  *{box-sizing:border-box}
+  #shuttlr{
+    font-family:var(--font); color:var(--ink); background:var(--bg);
+    min-height:100vh; display:grid; grid-template-rows:auto 1fr auto;
+    gap:14px; padding:16px; max-width:1280px; margin:0 auto;
+  }
+  #shuttlr .head{display:flex; align-items:flex-end; justify-content:space-between; gap:16px; flex-wrap:wrap}
+  #shuttlr .brand{display:flex; flex-direction:column; gap:2px}
+  #shuttlr .eyebrow{font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:var(--muted); font-weight:600}
+  #shuttlr h1{margin:0; font-size:26px; font-weight:700; letter-spacing:-.01em; text-wrap:balance}
+  #shuttlr .tiles{display:flex; gap:8px; flex-wrap:wrap}
+  #shuttlr .tile{background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:8px 14px; min-width:78px}
+  #shuttlr .tile .v{font-family:var(--mono); font-size:20px; font-weight:600; font-variant-numeric:tabular-nums; line-height:1.1}
+  #shuttlr .tile .l{font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); margin-top:2px}
+  #shuttlr .stage{display:grid; grid-template-columns:1fr 306px; gap:14px; min-height:0}
+  @media (max-width:900px){ #shuttlr .stage{grid-template-columns:1fr} }
+  #shuttlr .court{position:relative; background:var(--panel); border:1px solid var(--line); border-radius:16px; overflow:hidden; min-height:440px}
+  #shuttlr canvas{display:block; width:100%; height:100%; touch-action:none; cursor:grab}
+  #shuttlr canvas:active{cursor:grabbing}
+  #shuttlr .hint{position:absolute; left:12px; bottom:10px; font-size:11px; color:var(--muted); background:var(--panel2);
+    border:1px solid var(--line); border-radius:20px; padding:4px 10px; pointer-events:none; opacity:.9}
+  #shuttlr .rail{background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:12px; overflow:auto; max-height:520px}
+  #shuttlr .rail h2{margin:2px 4px 10px; font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted)}
+  #shuttlr .shot{display:grid; grid-template-columns:22px 1fr auto; gap:8px; align-items:center; width:100%; text-align:left;
+    background:var(--panel2); border:1px solid var(--line); border-radius:11px; padding:8px 10px; margin-bottom:7px; cursor:pointer;
+    color:var(--ink); font:inherit; transition:border-color .15s, transform .1s}
+  #shuttlr .shot:hover{border-color:var(--muted)}
+  #shuttlr .shot.active{border-color:var(--accent); box-shadow:0 0 0 1px var(--accent)}
+  #shuttlr .shot .n{font-family:var(--mono); font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums}
+  #shuttlr .shot .main{display:flex; flex-direction:column; gap:3px; min-width:0}
+  #shuttlr .shot .type{display:flex; align-items:center; gap:7px; font-weight:600; font-size:14px}
+  #shuttlr .dot{width:9px; height:9px; border-radius:50%; flex:none}
+  #shuttlr .shot .meta{font-family:var(--mono); font-size:11px; color:var(--muted); font-variant-numeric:tabular-nums}
+  #shuttlr .shot .right{display:flex; flex-direction:column; align-items:flex-end; gap:4px}
+  #shuttlr .badge{font-size:10px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; padding:2px 7px; border-radius:20px}
+  #shuttlr .badge.in{color:var(--in); background:color-mix(in srgb, var(--in) 15%, transparent)}
+  #shuttlr .badge.out{color:var(--out); background:color-mix(in srgb, var(--out) 15%, transparent)}
+  #shuttlr .lowdot{font-size:10px; color:var(--muted)}
+  #shuttlr .transport{display:flex; align-items:center; gap:14px; background:var(--panel); border:1px solid var(--line);
+    border-radius:14px; padding:10px 14px}
+  #shuttlr .play{width:44px; height:44px; border-radius:50%; border:none; background:var(--accent); color:var(--accent-ink);
+    font-size:18px; cursor:pointer; flex:none; display:grid; place-items:center; transition:transform .1s}
+  #shuttlr .play:hover{transform:scale(1.05)}
+  #shuttlr .tl{position:relative; flex:1; height:34px; display:flex; align-items:center}
+  #shuttlr .tl-track{position:relative; width:100%; height:16px; background:var(--panel2); border:1px solid var(--line);
+    border-radius:8px; overflow:hidden; cursor:pointer}
+  #shuttlr .seg{position:absolute; top:0; bottom:0; opacity:.85}
+  /* playhead sits OUTSIDE .tl-track so the clipped overflow doesn't cut it off */
+  #shuttlr .playhead{position:absolute; top:5px; width:3px; height:24px; background:var(--ink); border-radius:2px;
+    pointer-events:none; box-shadow:0 0 0 2px var(--panel); transform:translateX(-1px)}
+  #shuttlr .clock{font-family:var(--mono); font-size:13px; color:var(--muted); font-variant-numeric:tabular-nums; min-width:96px; text-align:right}
+  #shuttlr .speeds{display:flex; gap:4px}
+  #shuttlr .sp{font-family:var(--mono); font-size:12px; padding:5px 8px; border-radius:8px; border:1px solid var(--line);
+    background:var(--panel2); color:var(--muted); cursor:pointer}
+  #shuttlr .sp.on{color:var(--ink); border-color:var(--accent); background:color-mix(in srgb,var(--accent) 14%, transparent)}
+  #shuttlr .now{position:absolute; right:12px; top:10px; text-align:right; pointer-events:none}
+  #shuttlr .now .big{font-family:var(--mono); font-size:30px; font-weight:600; letter-spacing:-.01em; line-height:1}
+  #shuttlr .now .sub{font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); margin-top:3px}
+  #shuttlr .now .stype{font-weight:700}
+</style>
+
+<div id="shuttlr">
+  <header class="head">
+    <div class="brand">
+      <span class="eyebrow">Shuttlr · 3D reconstruction from two phones</span>
+      <h1 id="title">Badminton Rally</h1>
+    </div>
+    <div class="tiles" id="tiles"></div>
+  </header>
+
+  <section class="stage">
+    <div class="court">
+      <canvas id="cv"></canvas>
+      <div class="now" id="now"></div>
+      <div class="hint">drag to orbit · scroll to zoom · click a shot</div>
+    </div>
+    <aside class="rail">
+      <h2>Shots</h2>
+      <div id="shots"></div>
+    </aside>
+  </section>
+
+  <footer class="transport">
+    <button class="play" id="play" aria-label="Play or pause">▶</button>
+    <div class="tl"><div class="tl-track" id="tltrack"></div><div class="playhead" id="ph"></div></div>
+    <div class="clock" id="clock">0.00 / 0.00s</div>
+    <div class="speeds" id="speeds"></div>
+  </footer>
+</div>
+
+<script>
+const DATA = /*__DATA__*/null;
+(function(){
+  if(!DATA){return;}
+  const V={
+    sub:(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],
+    add:(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],
+    scale:(a,s)=>[a[0]*s,a[1]*s,a[2]*s],
+    dot:(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],
+    cross:(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],
+    norm:a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return[a[0]/l,a[1]/l,a[2]/l];}
+  };
+  const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const TYPE_VARS={serve:'--t-serve',clear:'--t-clear',drive:'--t-drive',smash:'--t-smash',drop:'--t-drop',lift:'--t-lift',net:'--t-net'};
+  const typeColor=t=>css(TYPE_VARS[t]||'--muted');
+
+  const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+  const center=[0,0,0.55];
+  let cam={az:-58,el:20,dist:21};
+  let W=0,H=0,dpr=1;
+
+  function resize(){
+    const r=cv.parentElement.getBoundingClientRect();
+    dpr=Math.min(window.devicePixelRatio||1,2);
+    W=r.width; H=r.height;
+    cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+
+  // camera basis is recomputed once per frame, then proj() is cheap per point
+  let basis=null;
+  function updateBasis(){
+    const ar=cam.az*Math.PI/180, er=cam.el*Math.PI/180;
+    const dir=[Math.cos(er)*Math.cos(ar),Math.cos(er)*Math.sin(ar),Math.sin(er)];
+    const camPos=V.add(center,V.scale(dir,cam.dist));
+    const fwd=V.norm(V.sub(center,camPos));
+    const right=V.norm(V.cross(fwd,[0,0,1]));
+    const up=V.cross(right,fwd);
+    const foc=(H*0.5)/Math.tan(26*Math.PI/180);
+    basis={camPos,fwd,right,up,foc};
+  }
+  function proj(p){
+    const d=V.sub(p,basis.camPos);
+    const zc=V.dot(d,basis.fwd);
+    const xc=V.dot(d,basis.right), yc=V.dot(d,basis.up);
+    return {x:W/2+xc/zc*basis.foc, y:H/2-yc/zc*basis.foc, z:zc, vis:zc>0.05};
+  }
+  const line=(a,b,col,w)=>{const p=proj(a),q=proj(b);if(!p.vis||!q.vis)return;
+    ctx.strokeStyle=col;ctx.lineWidth=w||1;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke();};
+
+  function drawCourt(){
+    const C=DATA.court, sw=C.singles_w, L=C.half_len;
+    // floor fill (singles)
+    const corners=[[-sw,-L,0],[sw,-L,0],[sw,L,0],[-sw,L,0]].map(proj);
+    ctx.fillStyle=css('--court'); ctx.beginPath();
+    corners.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)); ctx.closePath(); ctx.fill();
+    // painted lines
+    C.lines.forEach(([a,b])=>{ if(a[2]===0&&b[2]===0) line(a,b,css('--court-line'),1.3); });
+    // net: vertical mesh + tape
+    const dw=C.doubles_w;
+    // net sags: net_c (1.524 m) at centre rising to net_post (1.55 m) at the posts
+    const netH=x=>C.net_c+(C.net_post-C.net_c)*Math.abs(x)/dw;
+    ctx.globalAlpha=0.5;
+    for(let i=0;i<=12;i++){const x=-dw+2*dw*i/12; line([x,0,0],[x,0,netH(x)],css('--net'),0.6);}
+    ctx.globalAlpha=1;
+    for(let i=0;i<12;i++){const x0=-dw+2*dw*i/12,x1=-dw+2*dw*(i+1)/12;
+      line([x0,0,netH(x0)],[x1,0,netH(x1)],css('--net'),2);}        // tape
+    line([-dw,0,0],[-dw,0,C.net_post],css('--muted'),2.5);          // posts
+    line([dw,0,0],[dw,0,C.net_post],css('--muted'),2.5);
+  }
+
+  // arcs
+  function drawArcs(activeIdx){
+    DATA.shots.forEach(s=>{
+      if(!s.curve.length)return;
+      const col=typeColor(s.type);
+      const active=s.i===activeIdx;
+      ctx.strokeStyle=col;
+      ctx.globalAlpha=active?0.95:(s.reliable?0.32:0.16);
+      ctx.lineWidth=active?3:1.4;
+      ctx.beginPath();
+      let started=false;
+      s.curve.forEach(p=>{const q=proj(p);if(!q.vis){started=false;return;}
+        if(started)ctx.lineTo(q.x,q.y);else{ctx.moveTo(q.x,q.y);started=true;}});
+      ctx.stroke();
+      ctx.globalAlpha=1;
+      // landing marker
+      if(active&&s.land){
+        const lp=proj([s.land[0],s.land[1],0]);
+        if(lp.vis){ctx.fillStyle=s.call==='out'?css('--out'):css('--in');
+          ctx.beginPath();ctx.arc(lp.x,lp.y,5,0,7);ctx.fill();
+          ctx.strokeStyle=css('--panel');ctx.lineWidth=1.5;ctx.stroke();}
+      }
+    });
+  }
+
+  // track lookup
+  const TR=DATA.track; // [t,x,y,z]
+  function posAt(t){
+    if(t<=TR[0][0])return TR[0];
+    if(t>=TR[TR.length-1][0])return TR[TR.length-1];
+    let lo=0,hi=TR.length-1;
+    while(hi-lo>1){const m=(lo+hi)>>1; if(TR[m][0]<t)lo=m;else hi=m;}
+    const a=TR[lo],b=TR[hi],f=(t-a[0])/((b[0]-a[0])||1);
+    return [t,a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f,a[3]+(b[3]-a[3])*f];
+  }
+  function drawShuttle(t){
+    // trail
+    const trail=TR.filter(p=>p[0]<=t&&p[0]>t-0.5);
+    ctx.strokeStyle=css('--accent'); ctx.lineWidth=2; ctx.globalAlpha=.5;
+    ctx.beginPath();let st=false;
+    trail.forEach(p=>{const q=proj([p[1],p[2],p[3]]);if(!q.vis){st=false;return;}
+      if(st)ctx.lineTo(q.x,q.y);else{ctx.moveTo(q.x,q.y);st=true;}});
+    ctx.stroke(); ctx.globalAlpha=1;
+    const P=posAt(t), q=proj([P[1],P[2],P[3]]);
+    if(!q.vis)return;
+    // shadow on floor
+    const sh=proj([P[1],P[2],0]);
+    if(sh.vis){ctx.fillStyle=css('--shadow');ctx.beginPath();ctx.ellipse(sh.x,sh.y,6,3,0,0,7);ctx.fill();}
+    // glow + dot
+    const g=ctx.createRadialGradient(q.x,q.y,0,q.x,q.y,16);
+    g.addColorStop(0,css('--accent'));g.addColorStop(1,'transparent');
+    ctx.globalAlpha=.55;ctx.fillStyle=g;ctx.beginPath();ctx.arc(q.x,q.y,16,0,7);ctx.fill();ctx.globalAlpha=1;
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(q.x,q.y,4.2,0,7);ctx.fill();
+    ctx.strokeStyle=css('--accent');ctx.lineWidth=1.5;ctx.stroke();
+  }
+
+  function activeShot(t){
+    let a=null;
+    DATA.shots.forEach(s=>{if(t>=s.t0&&t<=s.t1)a=s;});
+    return a;
+  }
+
+  function render(){
+    updateBasis();
+    ctx.clearRect(0,0,W,H);
+    drawCourt();
+    const as=activeShot(time);
+    drawArcs(as?as.i:-1);
+    drawShuttle(time);
+    // DOM only touched when the active shot actually changes (not every frame)
+    const idx=as?as.i:-1;
+    if(idx!==lastActive){
+      lastActive=idx;
+      const now=document.getElementById('now');
+      now.innerHTML=as
+        ? `<div class="big"><span class="stype" style="color:${typeColor(as.type)}">${as.type}</span></div>`+
+          `<div class="sub">${as.speed} m/s · apex ${as.apex} m · ${as.call||'—'}</div>`
+        : '';
+      highlight(idx);
+    }
+  }
+  let lastActive=-2;
+
+  // ---- UI ----
+  const dur=DATA.meta.duration;
+  let time=0, playing=false, speed=1, last=0;
+  const reduce=window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+  function tiles(){
+    const m=DATA.meta;
+    const items=[['shots',m.n_shots],['rally',m.duration+'s'],['top speed',m.max_speed+' m/s'],['calls',m.n_in+' in / '+m.n_out+' out']];
+    document.getElementById('tiles').innerHTML=items.map(([l,v])=>
+      `<div class="tile"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('');
+  }
+  function shotList(){
+    document.getElementById('title').textContent=DATA.meta.title;
+    document.getElementById('shots').innerHTML=DATA.shots.map(s=>{
+      const col=typeColor(s.type);
+      const call=s.call?`<span class="badge ${s.call}">${s.call}</span>`:'';
+      const arrow=s.dir==='+Y'?'▲':'▼';
+      const low=s.reliable?'':'<span class="lowdot" title="low-confidence fit">◌</span>';
+      return `<button class="shot" data-i="${s.i}" data-t="${s.t0}">
+        <span class="n">${s.i}</span>
+        <span class="main"><span class="type"><span class="dot" style="background:${col}"></span>${s.type} <span class="n">${arrow}</span></span>
+        <span class="meta">${s.speed} m/s · apex ${s.apex} m</span></span>
+        <span class="right">${call}${low}</span></button>`;
+    }).join('');
+    document.querySelectorAll('#shuttlr .shot').forEach(el=>el.addEventListener('click',()=>{
+      time=parseFloat(el.dataset.t)+0.001; setPlay(true); render(); updateTL();
+    }));
+  }
+  function highlight(i){
+    document.querySelectorAll('#shuttlr .shot').forEach(el=>{
+      el.classList.toggle('active', parseInt(el.dataset.i)===i);
+    });
+  }
+  function segs(){
+    const tr=document.getElementById('tltrack');
+    DATA.shots.forEach(s=>{
+      const d=document.createElement('div'); d.className='seg';
+      d.style.left=(100*s.t0/dur)+'%'; d.style.width=(100*(s.t1-s.t0)/dur)+'%';
+      d.style.background=typeColor(s.type); tr.appendChild(d);
+    });
+  }
+  function updateTL(){
+    document.getElementById('ph').style.left=(100*time/dur)+'%';
+    document.getElementById('clock').textContent=time.toFixed(2)+' / '+dur.toFixed(2)+'s';
+  }
+  function speeds(){
+    const box=document.getElementById('speeds');
+    [0.25,0.5,1].forEach(s=>{
+      const b=document.createElement('button'); b.className='sp'+(s===speed?' on':''); b.textContent=s+'×';
+      b.onclick=()=>{speed=s; document.querySelectorAll('#shuttlr .sp').forEach(x=>x.classList.toggle('on',x===b));};
+      box.appendChild(b);
+    });
+  }
+
+  const playBtn=document.getElementById('play');
+  function setPlay(p){playing=p; playBtn.textContent=p?'❚❚':'▶'; if(p)last=performance.now();}
+  playBtn.onclick=()=>setPlay(!playing);
+
+  // timeline seek
+  const tltrack=document.getElementById('tltrack');
+  let seeking=false;
+  const seekTo=e=>{const r=tltrack.getBoundingClientRect(); const x=(e.clientX-r.left)/r.width;
+    time=Math.max(0,Math.min(1,x))*dur; render(); updateTL();};
+  tltrack.addEventListener('pointerdown',e=>{seeking=true; setPlay(false); tltrack.setPointerCapture(e.pointerId); seekTo(e);});
+  tltrack.addEventListener('pointermove',e=>{if(seeking)seekTo(e);});
+  tltrack.addEventListener('pointerup',()=>seeking=false);
+
+  // orbit
+  let drag=null;
+  cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY}; cv.setPointerCapture(e.pointerId);});
+  cv.addEventListener('pointermove',e=>{if(!drag)return;
+    cam.az-=(e.clientX-drag.x)*0.4; cam.el=Math.max(4,Math.min(78,cam.el+(e.clientY-drag.y)*0.3));
+    drag={x:e.clientX,y:e.clientY}; if(!playing)render();});
+  cv.addEventListener('pointerup',()=>drag=null);
+  cv.addEventListener('wheel',e=>{e.preventDefault(); cam.dist=Math.max(11,Math.min(40,cam.dist*(1+Math.sign(e.deltaY)*0.08))); if(!playing)render();},{passive:false});
+
+  function loop(ts){
+    if(playing){const dt=(ts-last)/1000; last=ts; time+=dt*speed;
+      if(time>=dur){time=dur; setPlay(false);} updateTL();}
+    render(); requestAnimationFrame(loop);
+  }
+
+  window.addEventListener('resize',()=>{resize();render();});
+  resize(); tiles(); shotList(); segs(); speeds(); updateTL(); render();
+  if(!reduce){setPlay(true);}
+  requestAnimationFrame(loop);
+})();
+</script>

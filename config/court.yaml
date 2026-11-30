@@ -1,0 +1,16 @@
+# Regulation badminton court dimensions (metres).
+# World frame: origin at the net's centre on the floor.
+#   +X = toward the "right" net post,  -X = "left" post
+#   +Y = toward the "north" baseline,  -Y = "south" baseline
+#   +Z = up
+# All floor landmarks are at Z=0; net-post tops are the out-of-plane points that
+# fix vertical scale during calibration.
+
+half_length: 6.70          # net to back boundary (full court length 13.40)
+doubles_half_width: 3.05   # net-post line / doubles sideline (full width 6.10)
+singles_half_width: 2.59   # singles sideline (full singles width 5.18)
+short_service: 1.98        # short service line, distance from net
+doubles_long_service: 5.94 # doubles long service line = 6.70 - 0.76
+
+net_height_center: 1.524   # net height at centre
+net_height_post: 1.55      # net height at the posts

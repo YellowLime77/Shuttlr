@@ -1,0 +1,32 @@
+# virtualenv
+.venv/
+
+# large media (kept out of VCS)
+*.mp4
+*.mov
+*.mkv
+*.wav
+
+# generated artifacts / caches
+data/cache/
+models/
+*.npz
+*.npy
+
+# calibration/session outputs are per-footage; keep templates, ignore instances
+config/calib_*.json
+config/session*.yaml
+
+# python
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Local tooling / editor state
+.claude/
+.impeccable/
+
+# Model weights (downloaded automatically / kept out of VCS)
+*.pt
