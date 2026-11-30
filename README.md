@@ -2,7 +2,7 @@
 
 # shuttlr
 
-badminton, triangulated.
+the greatest thing since ~sliced bread~ hawkeye
 
 ![python 3.10](https://img.shields.io/badge/python-3.10-ffce74?style=flat-square&labelColor=111614)
 ![shuttle tracking: TrackNetV3](https://img.shields.io/badge/shuttle-TrackNetV3-63a2da?style=flat-square&labelColor=111614)
